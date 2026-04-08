@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Ads Only System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    background:#0d0d0d;
+    color:#fff;
+    font-family:sans-serif;
+}
+.box{
+    text-align:center;
+    background:#1a1a1a;
+    padding:25px;
+    border-radius:20px;
+    width:320px;
+}
+button{
+    width:100%;
+    padding:15px;
+    margin:10px 0;
+    border:none;
+    border-radius:12px;
+}
+.start{ background:#00c853; }
+.stop{ background:#d50000; }
+
+#status{ margin-top:10px; color:#00e5ff; }
+</style>
+</head>
+
+<body>
+
+<div class="box">
+<h2>📺 Ads System</h2>
+
+<button onclick="startSystem()" class="start">Start</button>
+<button onclick="stopSystem()" class="stop">Stop</button>
+
+<div id="status">Idle</div>
+</div>
+
+<!-- ✅ FIXED SDK -->
+<script src="https://libtl.com/sdk.js"
+data-zone="10847896"
+data-sdk="show_10847896"></script>
+
+<script>
+let stopped=false;
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+// START
+function startSystem(){
+    stopped=false;
+    localStorage.setItem("run","1");
+    runLoop();
+}
+
+// STOP
+function stopSystem(){
+    stopped=true;
+    localStorage.setItem("run","0");
+    document.getElementById("status").innerText="Stopped";
+}
+
+// 📺 SHOW AD WITH DELAY
+async function showAd(){
+
+    // ⏱ delay before ad (3–5 sec)
+    let delay = Math.floor(Math.random()*3)+3;
+
+    for(let i=delay;i>0;i--){
+        if(stopped) return false;
+        document.getElementById("status").innerText =
+            "Preparing ad... "+i+"s";
+        await sleep(1000);
+    }
+
+    // wait SDK
+    let tries=0;
+    while(typeof window.show_10847896!=="function" && tries<10){
+        document.getElementById("status").innerText="Waiting SDK...";
+        await sleep(1000);
+        tries++;
+    }
+
+    if(typeof window.show_10847896!=="function"){
+        document.getElementById("status").innerText="❌ SDK not ready";
+        return false;
+    }
+
+    try{
+        document.getElementById("status").innerText="📺 Showing ad...";
+
+        let ad=window.show_10847896();
+        let timeout=sleep(15000);
+
+        await Promise.race([ad,timeout]);
+
+        return true;
+
+    }catch{
+        return false;
+    }
+}
+
+// LOOP
+async function runLoop(){
+
+    if(stopped || localStorage.getItem("run")!=="1") return;
+
+    let success = await showAd();
+
+    if(stopped) return;
+
+    if(!success){
+        document.getElementById("status").innerText="Retrying...";
+        await sleep(8000);
+    }
+
+    // ⏱ wait after ad (10–13 sec)
+    let wait=Math.floor(Math.random()*4)+10;
+
+    for(let i=wait;i>0;i--){
+        if(stopped) return;
+        document.getElementById("status").innerText="Next ad in "+i+"s";
+        await sleep(1000);
+    }
+
+    // 🔁 redirect
+    location.reload();
+}
+
+// AUTO RESUME
+window.onload=()=>{
+    if(localStorage.getItem("run")==="1"){
+        runLoop();
+    }
+};
+</script>
+
+</body>
+</html>
